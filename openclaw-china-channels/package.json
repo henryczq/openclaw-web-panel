@@ -1,0 +1,25 @@
+{
+  "name": "@openclaw/china-channels",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "openclaw-china-channels": "./scripts/openclaw-china-channels.js"
+  },
+  "scripts": {
+    "start": "node scripts/openclaw-china-channels.js",
+    "help": "node scripts/openclaw-china-channels.js --help",
+    "doctor": "node scripts/openclaw-china-channels.js doctor",
+    "doctor:json": "node scripts/openclaw-china-channels.js doctor --json",
+    "preflight": "node scripts/openclaw-china-channels.js preflight",
+    "preflight:json": "node scripts/openclaw-china-channels.js preflight --json",
+    "build:dist": "node scripts/build-dist.js"
+  },
+  "dependencies": {
+    "@openclaw/china-registry": "file:../openclaw-china-registry",
+    "@openclaw/china-runtime": "file:../openclaw-china-runtime"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

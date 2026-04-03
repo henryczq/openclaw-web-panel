@@ -1,0 +1,38 @@
+{
+  "name": "openclaw-web-panel",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @openclaw-web-panel/web",
+    "dev:server": "npm run dev --workspace @openclaw-web-panel/server",
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:web\"",
+    "build:web": "npm run build --workspace @openclaw-web-panel/web",
+    "start:docker": "npm run start:docker --workspace @openclaw-web-panel/server",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:run": "vitest run",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage",
+    "helper:help": "npm --prefix ../openclaw-china-channels run help",
+    "helper:start": "npm --prefix ../openclaw-china-channels run start",
+    "helper:test": "node --test ../openclaw-china-channels/src/*.test.js",
+    "test:shared": "node --test ../openclaw-china-registry/*.test.js ../openclaw-china-channels/src/*.test.js"
+  },
+  "dependencies": {
+    "@openclaw/china-registry": "file:../openclaw-china-registry",
+    "@openclaw/china-runtime": "file:../openclaw-china-runtime"
+  },
+  "devDependencies": {
+    "@vitest/ui": "^2.1.8",
+    "@vitest/coverage-v8": "^2.1.8",
+    "concurrently": "^9.2.1",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.8"
+  }
+}

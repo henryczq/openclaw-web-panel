@@ -1,0 +1,26 @@
+{
+  "name": "@openclaw-web-panel/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start:docker": "tsx src/index.ts",
+    "start": "node --enable-source-maps dist/index.js"
+  },
+  "dependencies": {
+    "@openclaw-web-panel/admin-contract": "0.1.0",
+    "@openclaw-web-panel/admin-core": "0.1.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "pino": "^9.5.0",
+    "pino-http": "^10.3.0",
+    "pino-pretty": "^13.1.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5",
+    "@types/node": "^24.10.1",
+    "tsx": "^4.21.0"
+  }
+}

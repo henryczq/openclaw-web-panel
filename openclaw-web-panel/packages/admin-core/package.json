@@ -1,0 +1,16 @@
+{
+  "name": "@openclaw-web-panel/admin-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@openclaw/china-registry": "file:../../../openclaw-china-registry",
+    "@openclaw/china-runtime": "file:../../../openclaw-china-runtime",
+    "@openclaw-web-panel/admin-contract": "0.1.0",
+    "json5": "^2.2.3",
+    "playwright-core": "^1.56.1"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@openclaw-web-panel/admin-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@openclaw-web-panel/admin-contract": "0.1.0"
+  }
+}

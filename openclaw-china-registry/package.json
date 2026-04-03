@@ -1,0 +1,16 @@
+{
+  "name": "@openclaw/china-registry",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "dependencies": {
+    "@openclaw/china-definitions": "file:../openclaw-china-definitions"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ]
+}

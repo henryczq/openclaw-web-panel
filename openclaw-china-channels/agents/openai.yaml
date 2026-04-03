@@ -1,0 +1,7 @@
+interface:
+  display_name: "OpenClaw 中国渠道助手"
+  short_description: "查询和维护 8 个中国常用渠道插件与配置，支持独立分发"
+  default_prompt: "使用 $openclaw-china-channels 查询、说明、安装、升级、卸载或修改 OpenClaw 中国渠道插件和渠道配置。需要复制到其它环境时，优先使用 dist/openclaw-china-channels-skill/ 分发目录。"
+
+policy:
+  allow_implicit_invocation: true
