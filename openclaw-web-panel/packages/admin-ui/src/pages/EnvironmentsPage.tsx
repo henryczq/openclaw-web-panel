@@ -28,6 +28,7 @@ import type { ConfigEnvironment } from '@openclaw-web-panel/admin-contract';
 import { useMemo, useState } from 'react';
 import { useAdminClient } from '../app/AdminClientContext.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import { useIsMobile } from '../hooks/useIsMobile.js';
 
 const TEXT = {
   title: '\u591a\u73af\u5883\u914d\u7f6e',
@@ -93,6 +94,7 @@ export function EnvironmentsPage({
   onEnvironmentChanged?: () => void;
 }) {
   const client = useAdminClient();
+  const isMobile = useIsMobile();
   const { message } = App.useApp();
   const query = useAsyncData(() => client.getEnvironments());
   const [form] = Form.useForm<ConfigEnvironment>();
@@ -261,27 +263,96 @@ export function EnvironmentsPage({
       <Card
         title={TEXT.envList}
         extra={(
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+          <Button size={isMobile ? 'small' : 'middle'} type="primary" icon={<PlusOutlined />} onClick={openCreate}>
             {TEXT.createEnv}
           </Button>
         )}
       >
-        <Table
-          rowKey="id"
-          loading={query.loading}
-          dataSource={environments}
-          columns={columns}
-          pagination={false}
-        />
+        {isMobile ? (
+          <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            {environments.map((environment) => {
+              const isActive = environment.id === activeEnvironmentId;
+              return (
+                <Card
+                  key={environment.id}
+                  size="small"
+                  title={(
+                    <Space wrap size={6}>
+                      <Typography.Text strong>{environment.name}</Typography.Text>
+                      <Tag>{environment.id}</Tag>
+                      {isActive ? <Tag color="green">{TEXT.current}</Tag> : null}
+                    </Space>
+                  )}
+                >
+                  <Space direction="vertical" size={10} style={{ width: '100%' }}>
+                    <Typography.Text type="secondary">
+                      {environment.kind === 'remote_copy' ? `${TEXT.remotePrefix}: ${environment.sshTarget}` : TEXT.localOnly}
+                    </Typography.Text>
+                    <Typography.Text>{TEXT.localConfig}: {environment.localConfigPath}</Typography.Text>
+                    {environment.remoteConfigPath ? (
+                      <Typography.Text>{TEXT.remoteConfig}: {environment.remoteConfigPath}</Typography.Text>
+                    ) : null}
+                    <Space wrap>
+                      <Button
+                        size="small"
+                        icon={<PlayCircleOutlined />}
+                        disabled={isActive}
+                        onClick={() => {
+                          void runEnvironmentAction(TEXT.loadingSwitch, () => client.activateEnvironment(environment.id), TEXT.switched);
+                        }}
+                      >
+                        {TEXT.activate}
+                      </Button>
+                      <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(environment)}>
+                        {TEXT.edit}
+                      </Button>
+                      {environment.kind === 'remote_copy' ? (
+                        <>
+                          <Button
+                            size="small"
+                            icon={<CloudDownloadOutlined />}
+                            onClick={() => {
+                              void runEnvironmentAction(TEXT.loadingPull, () => client.pullEnvironment(environment.id), TEXT.pulled);
+                            }}
+                          >
+                            {TEXT.pull}
+                          </Button>
+                          <Button
+                            size="small"
+                            icon={<CloudUploadOutlined />}
+                            onClick={() => {
+                              void runEnvironmentAction(TEXT.loadingPush, () => client.pushEnvironment(environment.id), TEXT.pushed);
+                            }}
+                          >
+                            {TEXT.push}
+                          </Button>
+                        </>
+                      ) : null}
+                    </Space>
+                  </Space>
+                </Card>
+              );
+            })}
+          </Space>
+        ) : (
+          <Table
+            rowKey="id"
+            loading={query.loading}
+            dataSource={environments}
+            columns={columns}
+            pagination={false}
+          />
+        )}
       </Card>
 
       <Drawer
         title={editing ? `${TEXT.editEnv} ${editing.id}` : TEXT.createEnv}
         open={drawerOpen}
-        width={520}
+        width={isMobile ? '100%' : 520}
         onClose={() => setDrawerOpen(false)}
         extra={(
           <Button
+            size={isMobile ? 'small' : 'middle'}
             type="primary"
             onClick={async () => {
               try {
@@ -300,6 +371,7 @@ export function EnvironmentsPage({
             {TEXT.save}
           </Button>
         )}
+        styles={isMobile ? { body: { padding: 16 } } : undefined}
       >
         <Form form={form} layout="vertical">
           <Form.Item name="id" label={TEXT.envId} rules={[{ required: true, message: TEXT.idRequired }]}>

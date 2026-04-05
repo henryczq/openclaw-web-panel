@@ -22,6 +22,7 @@ import type {
 import { useAdminClient } from '../app/AdminClientContext.js';
 import { StatusCacheInfo } from '../components/status-cache/StatusCacheInfo.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import { useIsMobile } from '../hooks/useIsMobile.js';
 import { ChannelPluginsPage } from './ChannelPluginsPage.js';
 import { BuiltinPluginDocModal } from './plugins/BuiltinPluginDocModal.js';
 import { parseBuiltinPluginDocs } from './plugins/builtin-plugin-docs.js';
@@ -239,6 +240,7 @@ export function PluginsPage({
   onOpenChannelSettings?: (target: ChannelPluginSettingsTarget) => void;
 }) {
   const client = useAdminClient();
+  const isMobile = useIsMobile();
   const { message } = App.useApp();
   const query = useAsyncData(() => client.getPluginState());
   const manualQuery = useAsyncData(() => client.getManualDocument());
@@ -435,7 +437,8 @@ export function PluginsPage({
               hoverable
               onClick={() => setActiveFilter(stat.key as typeof activeFilter)}
               style={{
-                width: 120,
+                width: isMobile ? 'calc(50% - 6px)' : 120,
+                minWidth: isMobile ? 0 : 120,
                 cursor: 'pointer',
                 borderColor: activeFilter === stat.key ? '#1677ff' : undefined,
                 background: activeFilter === stat.key ? '#f0f5ff' : undefined,
@@ -454,7 +457,7 @@ export function PluginsPage({
       <Card
         title={TEXT.installCard}
         extra={(
-          <Button onClick={() => void reload()} loading={query.loading}>
+          <Button size={isMobile ? 'small' : 'middle'} onClick={() => void reload()} loading={query.loading}>
             {TEXT.refresh}
           </Button>
         )}
@@ -494,13 +497,86 @@ export function PluginsPage({
       </Card>
 
       <Card>
-        <Table
-          rowKey="pluginId"
-          loading={query.loading}
-          dataSource={filteredPlugins}
-          columns={columns}
-          pagination={false}
-        />
+        {isMobile ? (
+          <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            {filteredPlugins.map((record) => {
+              const doc = builtinPluginDocs.get(record.pluginId);
+              const bundled = isBundledPlugin(record);
+
+              return (
+                <Card
+                  key={record.pluginId}
+                  size="small"
+                  title={(
+                    <Space wrap size={6}>
+                      <Typography.Text strong>{record.name}</Typography.Text>
+                      <Tag>{record.pluginId}</Tag>
+                      <Tag color={getOriginTag(record).color}>{getOriginTag(record).text}</Tag>
+                      {renderStatusTag(record)}
+                    </Space>
+                  )}
+                >
+                  <Space direction="vertical" size={10} style={{ width: '100%' }}>
+                    {record.description ? <Typography.Text type="secondary">{record.description}</Typography.Text> : null}
+                    <Typography.Text>{TEXT.version}: {String(record.version || '-')}</Typography.Text>
+                    <Typography.Text>{TEXT.installSource}: {record.installSpec || record.source || '-'}</Typography.Text>
+                    <Typography.Text>{TEXT.installPath}: {record.installPath || '-'}</Typography.Text>
+                    <Typography.Text type="secondary">{getPluginHint(record, doc?.summary)}</Typography.Text>
+                    {doc ? (
+                      <Button size="small" type="link" style={{ padding: 0, alignSelf: 'flex-start' }} onClick={() => setActiveDocPlugin(record)}>
+                        {TEXT.builtinDocLabel}
+                      </Button>
+                    ) : null}
+                    <Space wrap>
+                      {record.enabled ? (
+                        <Button
+                          size="small"
+                          onClick={() => {
+                            void runAction(TEXT.disabling, () => client.disablePlugin(record.pluginId));
+                          }}
+                        >
+                          {TEXT.disable}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="small"
+                          type="primary"
+                          ghost
+                          onClick={() => {
+                            void runAction(TEXT.enabling, () => client.enablePlugin(record.pluginId));
+                          }}
+                        >
+                          {TEXT.enable}
+                        </Button>
+                      )}
+                      {bundled ? (
+                        <Tooltip title={TEXT.builtinUninstallTooltip}>
+                          <Button size="small" danger disabled>{TEXT.uninstall}</Button>
+                        </Tooltip>
+                      ) : (
+                        <Popconfirm
+                          title={record.installed ? TEXT.confirmUninstallInstalled : TEXT.confirmUninstallConfigured}
+                          description={record.installed ? TEXT.confirmUninstallInstalledDesc : TEXT.confirmUninstallConfiguredDesc}
+                          onConfirm={() => runAction(TEXT.uninstalling, () => client.uninstallPlugin(record.pluginId))}
+                        >
+                          <Button size="small" danger>{TEXT.uninstall}</Button>
+                        </Popconfirm>
+                      )}
+                    </Space>
+                  </Space>
+                </Card>
+              );
+            })}
+          </Space>
+        ) : (
+          <Table
+            rowKey="pluginId"
+            loading={query.loading}
+            dataSource={filteredPlugins}
+            columns={columns}
+            pagination={false}
+          />
+        )}
       </Card>
     </Space>
   );
@@ -515,6 +591,7 @@ export function PluginsPage({
       </div>
 
       <Tabs
+        size={isMobile ? 'small' : 'middle'}
         activeKey={activeTabKey}
         onChange={onTabChange}
         items={[

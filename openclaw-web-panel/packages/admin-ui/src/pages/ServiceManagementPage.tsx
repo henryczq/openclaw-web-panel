@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { InstallActionResult, InstallGatewayStatus } from '@openclaw-web-panel/admin-contract';
 import { useAdminClient } from '../app/AdminClientContext.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import { useIsMobile } from '../hooks/useIsMobile.js';
 
 const TEXT = {
   title: '服务管理',
@@ -91,6 +92,7 @@ function renderGatewayTag(gateway: InstallGatewayStatus) {
 
 export function ServiceManagementPage() {
   const client = useAdminClient();
+  const isMobile = useIsMobile();
   const { message } = App.useApp();
   const query = useAsyncData(() => client.getInstallState());
   const [runningAction, setRunningAction] = useState<'' | 'start' | 'stop' | 'restart'>('');
@@ -184,7 +186,12 @@ export function ServiceManagementPage() {
       <Card
         title={TEXT.gatewayStatus}
         extra={(
-          <Button icon={<ReloadOutlined />} onClick={() => void query.reload()} loading={query.loading}>
+          <Button
+            size={isMobile ? 'small' : 'middle'}
+            icon={<ReloadOutlined />}
+            onClick={() => void query.reload()}
+            loading={query.loading}
+          >
             {TEXT.refresh}
           </Button>
         )}
@@ -220,7 +227,7 @@ export function ServiceManagementPage() {
             </div>
 
             <Card size="small" title={TEXT.basicInfo}>
-              <Descriptions column={2} size="small">
+              <Descriptions column={isMobile ? 1 : 2} size="small">
                 <Descriptions.Item label={TEXT.platform}>{state.platform}</Descriptions.Item>
                 <Descriptions.Item label={TEXT.arch}>{state.arch}</Descriptions.Item>
                 <Descriptions.Item label={TEXT.configPath}>{state.configPath}</Descriptions.Item>
@@ -235,7 +242,7 @@ export function ServiceManagementPage() {
       </Card>
 
       <Card title={TEXT.serviceActions}>
-        <Space size="middle" wrap>
+        <Space size={isMobile ? 'small' : 'middle'} wrap>
           <Button
             type="primary"
             icon={<GlobalOutlined />}

@@ -10,6 +10,7 @@ import { useAdminClient } from '../app/AdminClientContext.js';
 import { ChannelMessageTestPanel } from '../components/diagnostics/ChannelMessageTestPanel.js';
 import { StatusCacheInfo } from '../components/status-cache/StatusCacheInfo.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import { useIsMobile } from '../hooks/useIsMobile.js';
 
 const TEXT = {
   title: '配置诊断',
@@ -152,6 +153,7 @@ function renderItemResult(item: ConfigDiagnosticItem) {
 
 export function DiagnosticsPage() {
   const client = useAdminClient();
+  const isMobile = useIsMobile();
   const { message } = App.useApp();
   const query = useAsyncData(() => client.getConfigDiagnosticsState());
   const [runningAll, setRunningAll] = useState(false);
@@ -204,8 +206,9 @@ export function DiagnosticsPage() {
       <Card
         title={TEXT.summaryCard}
         extra={(
-          <Space>
+          <Space wrap size={isMobile ? 'small' : 'middle'}>
             <Button
+              size={isMobile ? 'small' : 'middle'}
               icon={<ReloadOutlined />}
               onClick={() => void reloadSnapshot()}
               loading={query.loading && !runningAll && !runningItemId}
@@ -213,6 +216,7 @@ export function DiagnosticsPage() {
               {TEXT.reload}
             </Button>
             <Button
+              size={isMobile ? 'small' : 'middle'}
               type="primary"
               icon={<SearchOutlined />}
               loading={runningAll}
@@ -239,7 +243,8 @@ export function DiagnosticsPage() {
                 hoverable
                 onClick={() => handleFilterClick(filter.key)}
                 style={{
-                  width: 132,
+                  width: isMobile ? 'calc(50% - 6px)' : 132,
+                  minWidth: isMobile ? 0 : 132,
                   cursor: 'pointer',
                   borderColor: active ? '#1677ff' : undefined,
                   background: active ? '#f0f5ff' : undefined,
@@ -267,12 +272,13 @@ export function DiagnosticsPage() {
                   style={{
                     display: 'flex',
                     flexWrap: 'wrap',
-                    gap: 24,
+                    gap: isMobile ? 12 : 24,
                     alignItems: 'flex-start',
                     width: '100%',
+                    flexDirection: isMobile ? 'column' : 'row',
                   }}
                 >
-                  <Space direction="vertical" size={10} style={{ flex: '0 1 520px', minWidth: 260 }}>
+                  <Space direction="vertical" size={10} style={{ flex: '0 1 520px', minWidth: isMobile ? 0 : 260, width: isMobile ? '100%' : undefined }}>
                     <Space wrap>
                       <Typography.Text strong>{item.title}</Typography.Text>
                       <Button
@@ -288,7 +294,7 @@ export function DiagnosticsPage() {
                     </Space>
                     <Typography.Text type="secondary">{item.description}</Typography.Text>
                   </Space>
-                  <div style={{ flex: '0 1 420px', minWidth: 280 }}>
+                  <div style={{ flex: '0 1 420px', minWidth: isMobile ? 0 : 280, width: isMobile ? '100%' : undefined }}>
                     {renderItemResult(item)}
                   </div>
                 </div>
@@ -314,6 +320,7 @@ export function DiagnosticsPage() {
       </div>
 
       <Tabs
+        size={isMobile ? 'small' : 'middle'}
         items={[
           {
             key: 'diagnostics',

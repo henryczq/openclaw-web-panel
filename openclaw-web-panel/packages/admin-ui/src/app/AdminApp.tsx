@@ -8,10 +8,11 @@ import {
   FolderOpenOutlined,
   InfoCircleOutlined,
   LogoutOutlined,
+  MenuOutlined,
   SafetyCertificateOutlined,
   SettingOutlined,
 } from '@ant-design/icons';
-import { Alert, App as AntApp, Button, ConfigProvider, Layout, Menu, Space, Spin, Typography } from 'antd';
+import { Alert, App as AntApp, Button, ConfigProvider, Drawer, Layout, Menu, Space, Spin, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type {
@@ -20,6 +21,7 @@ import type {
 } from '@openclaw-web-panel/admin-contract';
 import {
   ADMIN_CLIENT_UNAUTHORIZED_EVENT,
+  type AdminMeta,
   type AdminClient,
 } from '@openclaw-web-panel/admin-client';
 import { AdminLoginPage } from '../components/auth/AdminLoginPage.js';
@@ -35,6 +37,7 @@ import { InstallPage } from '../pages/InstallPage.js';
 import { PluginsPage } from '../pages/PluginsPage.js';
 import { ServiceManagementPage } from '../pages/ServiceManagementPage.js';
 import { WorkspacePage } from '../pages/WorkspacePage.js';
+import { useIsMobile } from '../hooks/useIsMobile.js';
 import { AdminClientProvider, useAdminClient } from './AdminClientContext.js';
 import menuConfig from './admin-menu.config.json' with { type: 'json' };
 
@@ -111,9 +114,11 @@ function AdminShell({
   onLogout: () => Promise<void>;
 }) {
   const client = useAdminClient();
+  const isMobile = useIsMobile();
   const [currentPage, setCurrentPage] = useState<AdminMenuKey>(DEFAULT_MENU_KEY);
   const [currentChannelTab, setCurrentChannelTab] = useState('feishu');
   const [currentPluginTab, setCurrentPluginTab] = useState('channel');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const metaQuery = useAsyncData(() => client.getMeta());
 
   const reloadMeta = async () => {
@@ -167,56 +172,126 @@ function AdminShell({
     page = <AboutPage />;
   }
 
-  return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Layout.Sider
-        width={260}
-        theme="light"
-        style={{
-          borderRight: '1px solid #e5e7eb',
-          padding: 20,
-          position: 'sticky',
-          insetInlineStart: 0,
-          top: 0,
-          height: '100vh',
-          overflow: 'auto',
+  const menuContent = (
+    <Space direction="vertical" size={20} style={{ width: '100%' }}>
+      <div>
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          OpenClaw Panel
+        </Typography.Title>
+        <Typography.Text type="secondary">
+          {TEXT.loggedIn}: {authStatus.username || '-'}
+        </Typography.Text>
+      </div>
+      <Menu
+        mode="inline"
+        selectedKeys={[currentPage]}
+        items={RESOLVED_MENU_ITEMS.map((item) => ({
+          key: item.key,
+          label: item.label,
+          icon: MENU_ICONS[item.key],
+        }))}
+        onClick={(event) => {
+          setCurrentPage(event.key as AdminMenuKey);
+          setMobileMenuOpen(false);
         }}
-      >
-        <Space direction="vertical" size={20} style={{ width: '100%' }}>
-          <div>
-            <Typography.Title level={3} style={{ margin: 0 }}>
-              OpenClaw Panel
-            </Typography.Title>
-            <Typography.Text type="secondary">
-              {TEXT.loggedIn}: {authStatus.username || '-'}
-            </Typography.Text>
-          </div>
-          <Menu
-            mode="inline"
-            selectedKeys={[currentPage]}
-            items={RESOLVED_MENU_ITEMS.map((item) => ({
-              key: item.key,
-              label: item.label,
-              icon: MENU_ICONS[item.key],
-            }))}
-            onClick={(event) => {
-              setCurrentPage(event.key as AdminMenuKey);
-            }}
-          />
-          <div style={{ marginTop: 'auto' }}>
-            <Space direction="vertical" size={12} style={{ width: '100%' }}>
-              <AppStatus meta={metaQuery.data} loading={metaQuery.loading} />
-              <Button icon={<LogoutOutlined />} onClick={() => void onLogout()}>
-                {TEXT.logout}
-              </Button>
-            </Space>
-          </div>
+      />
+      <div style={{ marginTop: 'auto' }}>
+        <Space direction="vertical" size={12} style={{ width: '100%' }}>
+          <AppStatus meta={metaQuery.data} loading={metaQuery.loading} />
+          <Button icon={<LogoutOutlined />} onClick={() => void onLogout()}>
+            {TEXT.logout}
+          </Button>
         </Space>
-      </Layout.Sider>
-      <Layout.Content style={{ padding: 24 }}>
+      </div>
+    </Space>
+  );
+
+  return (
+    <Layout className="openclaw-admin-app" style={{ minHeight: '100vh' }}>
+      {isMobile ? (
+        <Drawer
+          title="OpenClaw Panel"
+          placement="left"
+          width="min(88vw, 320px)"
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          styles={{ body: { padding: 16 } }}
+        >
+          {menuContent}
+        </Drawer>
+      ) : (
+        <Layout.Sider
+          width={260}
+          theme="light"
+          style={{
+            borderRight: '1px solid #e5e7eb',
+            padding: 20,
+            position: 'sticky',
+            insetInlineStart: 0,
+            top: 0,
+            height: '100vh',
+            overflow: 'auto',
+          }}
+        >
+          {menuContent}
+        </Layout.Sider>
+      )}
+      <Layout.Content style={{ padding: isMobile ? 12 : 24, minWidth: 0 }}>
+        {isMobile ? (
+          <MobileHeader
+            currentPage={currentPage}
+            meta={metaQuery.data}
+            loading={metaQuery.loading}
+            onOpenMenu={() => setMobileMenuOpen(true)}
+          />
+        ) : null}
         {page}
       </Layout.Content>
     </Layout>
+  );
+}
+
+function MobileHeader({
+  currentPage,
+  loading,
+  meta,
+  onOpenMenu,
+}: {
+  currentPage: AdminMenuKey;
+  loading: boolean;
+  meta: AdminMeta | null;
+  onOpenMenu: () => void;
+}) {
+  const currentItem = RESOLVED_MENU_ITEMS.find((item) => item.key === currentPage);
+
+  return (
+    <Space direction="vertical" size={12} style={{ width: '100%', marginBottom: 12 }}>
+      <div
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 10,
+          background: 'rgba(245, 247, 244, 0.92)',
+          backdropFilter: 'blur(8px)',
+          border: '1px solid #e5e7eb',
+          borderRadius: 12,
+          padding: 12,
+        }}
+      >
+        <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+          <Space size={12}>
+            <Button icon={<MenuOutlined />} onClick={onOpenMenu} />
+            <div>
+              <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+                OpenClaw Panel
+              </Typography.Text>
+              <Typography.Text strong>{currentItem?.label || '面板'}</Typography.Text>
+            </div>
+          </Space>
+        </Space>
+      </div>
+      <AppStatus meta={meta} loading={loading} />
+    </Space>
   );
 }
 

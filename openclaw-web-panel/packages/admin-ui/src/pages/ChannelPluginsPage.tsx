@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAdminClient } from '../app/AdminClientContext.js';
 import { StatusCacheInfo } from '../components/status-cache/StatusCacheInfo.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import { useIsMobile } from '../hooks/useIsMobile.js';
 
 const TEXT = {
   title: '渠道插件',
@@ -190,6 +191,7 @@ export function ChannelPluginsPage({
   onOpenSettings?: (target: ChannelPluginSettingsTarget) => void;
 }) {
   const client = useAdminClient();
+  const isMobile = useIsMobile();
   const { message } = App.useApp();
   const query = useAsyncData(() => client.getChannelPluginsState());
   const [filter, setFilter] = useState<PluginFilterType>('all');
@@ -730,11 +732,12 @@ export function ChannelPluginsPage({
       <Card
         title={TEXT.summaryTitle}
         extra={(
-          <Space>
-            <Button onClick={() => void reload()} loading={query.loading}>
+          <Space wrap size={isMobile ? 'small' : 'middle'}>
+            <Button size={isMobile ? 'small' : 'middle'} onClick={() => void reload()} loading={query.loading}>
               刷新状态
             </Button>
             <Button
+              size={isMobile ? 'small' : 'middle'}
               onClick={() => {
                 void handleCheckAllUpdates();
               }}
@@ -760,7 +763,8 @@ export function ChannelPluginsPage({
                 hoverable
                 onClick={() => handleFilterClick(stat.key)}
                 style={{
-                  width: 132,
+                  width: isMobile ? 'calc(50% - 6px)' : 132,
+                  minWidth: isMobile ? 0 : 132,
                   cursor: 'pointer',
                   borderColor: active ? '#1677ff' : undefined,
                   background: active ? '#f0f5ff' : undefined,
@@ -776,13 +780,133 @@ export function ChannelPluginsPage({
           {TEXT.currentFilter}: {getFilterLabel(filter)}
         </Typography.Text>
 
-        <Table
-          rowKey={(record) => record.plugin.id}
-          loading={query.loading && !query.error}
-          dataSource={filteredPlugins}
-          columns={columns}
-          pagination={false}
-        />
+        {isMobile ? (
+          <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            {filteredPlugins.map((record, index) => {
+              const updateResult = updateResults[record.plugin.id];
+              const hasConfigRecord = Boolean(record.status.installed || record.status.state === 'configured');
+              const canForceCleanup = !record.status.installed && hasConfigRecord;
+
+              return (
+                <Card
+                  key={record.plugin.id}
+                  size="small"
+                  title={(
+                    <Space wrap size={6}>
+                      <Typography.Text strong>{record.plugin.name}</Typography.Text>
+                      <Tag>{index + 1}</Tag>
+                      {renderEnterpriseTag(record.plugin.isEnterprise)}
+                    </Space>
+                  )}
+                >
+                  <Space direction="vertical" size={10} style={{ width: '100%' }}>
+                    <Typography.Text>{TEXT.packageName}: {record.plugin.packageName}</Typography.Text>
+                    {record.plugin.installUrl ? (
+                      <Typography.Text>{TEXT.installUrl}: {record.plugin.installUrl}</Typography.Text>
+                    ) : null}
+                    {renderInstallStatus(record, updateResult)}
+                    <Space wrap>
+                      {record.status.installed ? (
+                        <>
+                          {record.status.state === 'loaded' ? (
+                            <Button
+                              size="small"
+                              onClick={() => {
+                                void runAction(record.plugin.id, TEXT.disable, TEXT.disabling, () => client.disableChannelPlugin(record.plugin.id));
+                              }}
+                            >
+                              {TEXT.disable}
+                            </Button>
+                          ) : (
+                            <Button
+                              size="small"
+                              type="primary"
+                              onClick={() => {
+                                void runAction(record.plugin.id, TEXT.enable, TEXT.enabling, () => client.enableChannelPlugin(record.plugin.id));
+                              }}
+                            >
+                              {TEXT.enable}
+                            </Button>
+                          )}
+                          <Button
+                            size="small"
+                            loading={Boolean(checkingPluginIds[record.plugin.id])}
+                            onClick={() => {
+                              void handleCheckUpdate(record.plugin.id);
+                            }}
+                          >
+                            {TEXT.checkUpdate}
+                          </Button>
+                          {updateResult?.hasUpdate ? (
+                            <Button
+                              size="small"
+                              type="primary"
+                              loading={Boolean(updatingPluginIds[record.plugin.id])}
+                              onClick={() => {
+                                void handleUpdatePlugin(record.plugin.id);
+                              }}
+                            >
+                              {TEXT.update}
+                            </Button>
+                          ) : null}
+                        </>
+                      ) : (
+                        <Button
+                          size="small"
+                          type="primary"
+                          onClick={() => {
+                            void runAction(record.plugin.id, TEXT.install, TEXT.installing, () => client.installChannelPlugin(record.plugin.packageName));
+                          }}
+                        >
+                          {TEXT.install}
+                        </Button>
+                      )}
+                      {hasConfigRecord ? (
+                        <Popconfirm
+                          title={TEXT.confirmUninstall}
+                          description={TEXT.uninstallDesc}
+                          onConfirm={() => runAction(record.plugin.id, TEXT.uninstall, TEXT.uninstalling, () => client.uninstallChannelPlugin(record.plugin.id))}
+                        >
+                          <Button size="small" danger>{TEXT.uninstall}</Button>
+                        </Popconfirm>
+                      ) : null}
+                      {canForceCleanup ? (
+                        <Popconfirm
+                          title={CLEANUP_TEXT.confirm}
+                          description={CLEANUP_TEXT.description}
+                          onConfirm={() => runAction(record.plugin.id, CLEANUP_TEXT.action, CLEANUP_TEXT.loading, () => client.cleanupChannelPlugin(record.plugin.id))}
+                        >
+                          <Button size="small" danger type="dashed">{CLEANUP_TEXT.action}</Button>
+                        </Popconfirm>
+                      ) : null}
+                      {record.plugin.settingsTarget ? (
+                        <Button
+                          size="small"
+                          onClick={() => {
+                            const target = record.plugin.settingsTarget;
+                            if (target) {
+                              onOpenSettings?.(target);
+                            }
+                          }}
+                        >
+                          {TEXT.configure}
+                        </Button>
+                      ) : null}
+                    </Space>
+                  </Space>
+                </Card>
+              );
+            })}
+          </Space>
+        ) : (
+          <Table
+            rowKey={(record) => record.plugin.id}
+            loading={query.loading && !query.error}
+            dataSource={filteredPlugins}
+            columns={columns}
+            pagination={false}
+          />
+        )}
       </Card>
 
       {latestActionLog ? (
